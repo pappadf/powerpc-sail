@@ -167,4 +167,9 @@ function ppc32_alignment_fault(page_4k, string_boundaries, fp_direct_store,
  * 11.  NI's non-IEEE mode semantics are not modelled; the bit is state. */
 function core_fpscr_implemented() = 0xFFFFF7FF
 
+/* MPCFPE32B §6.4.7, Table 6-16: SRR1[15] is set when SRR0 holds the address
+ * of a subsequent instruction, which is where an mtmsr or rfi that enables a
+ * pending floating-point exception leaves it. */
+function core_fe_enable_sets_srr1_next() = true
+
 $endif

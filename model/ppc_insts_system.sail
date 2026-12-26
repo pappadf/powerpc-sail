@@ -144,7 +144,10 @@ function clause execute(MFMSR(rD)) =
  * Tables 2-15/2-16 require a context-synchronizing event AFTER an mtmsr
  * that changes IT or DT.  That is a rule software must follow, not
  * behaviour the processor implements, and a model that completes one
- * instruction at a time has nothing to synchronize. */
+ * instruction at a time has nothing to synchronize.
+ *
+ * Enabling MSR[FE0|FE1] while FPSCR[FEX] is set takes the floating-point
+ * enabled program exception: see fe_enable_exception. */
 union clause ast = MTMSR : ridx
 
 mapping clause encdec =
@@ -153,8 +156,9 @@ mapping clause encdec =
 function clause execute(MTMSR(rS)) =
   if in_user_mode() then program_exception(Prog_Privileged)
   else {
+    let was_enabled = fp_exceptions_enabled();
     write_msr(GPR(rS));
-    COMPLETED
+    fe_enable_exception(was_enabled, CIA + 4)
   }
 
 /* --- rfi (XL-form, XO=50) ----------------------------------------------- */
@@ -170,10 +174,11 @@ mapping clause encdec =
 function clause execute(RFI()) =
   if in_user_mode() then program_exception(Prog_Privileged)
   else {
+    let was_enabled = fp_exceptions_enabled();
     write_msr(MSR.bits[31 .. 16] @ SRR1[15 .. 0]);
     harness_wrote(hw_nia);
     NIA = SRR0 & 0xFFFFFFFC;
-    COMPLETED
+    fe_enable_exception(was_enabled, NIA)
   }
 
 /* --- Segment registers (Table 3-45) ------------------------------------- */

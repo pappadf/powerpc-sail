@@ -118,6 +118,31 @@ function program_exception(cause) = {
   EXCEPTION_TAKEN
 }
 
+/* An mtmsr or rfi that turns MSR[FE0|FE1] on while FPSCR[FEX] is already
+ * set takes the floating-point enabled program exception at once.  The
+ * condition is a level, not an event: §5.4.7 of MPC601UM states it as
+ * "(MSR[FE0] | MSR[FE1]) & FPSCR[FEX] is 1", and the 601's Figure 5-1 lists
+ * "Precise Mode FP Enabled" (footnote 2) under "rfi or mtmsr".  MPCFPE32B
+ * §6.4.7 (Table 6-16, SRR0 row) says the same for the OEA: "If FPSCR[FEX] =
+ * 1, but IEEE floating-point enabled exceptions are disabled (MSR[FE0] =
+ * MSR[FE1] = 0), the program exception occurs before the next synchronizing
+ * event if an instruction alters those bits ... SRR0 points to the
+ * instruction that would have executed next and not to the instruction that
+ * modified MSR."
+ *
+ * So SRR0 is `next` (CIA + 4 for mtmsr, the new NIA for rfi; for rfi it is
+ * also the only recoverable choice, since SRR0 has just been consumed) and
+ * SRR1 carries the new MSR with FE set.  SRR1[15] is the core's
+ * (core_fe_enable_sets_srr1_next).  `was_enabled` is the FE state before the
+ * write: an mtmsr that leaves FE on does not raise the exception again. */
+val fe_enable_exception : (bool, word) -> Completion
+function fe_enable_exception(was_enabled, next) =
+  if not_bool(was_enabled) & fp_exceptions_enabled() & FPSCR[FEX] == 0b1 then {
+    take_exception(E_Program, next,
+                   if core_fe_enable_sets_srr1_next() then 0x0011 else 0x0010);
+    EXCEPTION_TAKEN
+  } else COMPLETED
+
 val fp_unavailable_exception : unit -> Completion
 function fp_unavailable_exception() = {
   take_exception(E_FPUnavailable, CIA, 0x0000);
