@@ -63,6 +63,7 @@ extctl
 fparith
 fpconv
 fpexc
+feenable
 fpmadd
 fpmem
 fpmemx

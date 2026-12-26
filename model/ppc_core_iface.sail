@@ -203,6 +203,15 @@ val core_alignment_dar : (word, AlignRule) -> word
  * bit 20 is architecturally reserved everywhere. */
 val core_fpscr_implemented : unit -> word
 
+/* Does the program exception that an mtmsr or rfi takes, when it enables
+ * MSR[FE0|FE1] while FPSCR[FEX] is already set, set SRR1[15]?  SRR0 holds
+ * the instruction that would have run next in both cases.  The 601 clears
+ * SRR1[15] for every floating-point enabled program exception (MPC601UM
+ * §5.4.7); the OEA sets it "if SRR0 contains the address of a subsequent
+ * instruction" (MPCFPE32B Table 6-16), which is the case here.  See
+ * fe_enable_exception (ppc_exceptions.sail). */
+val core_fe_enable_sets_srr1_next : unit -> bool
+
 /* Data address breakpoint: does this data access trip the core's debug
  * compare, so that a data access exception with DSISR[9] is taken instead?
  * Arguments are the effective address, the access width in bytes, and true

@@ -232,4 +232,8 @@ function core_alignment_dar(ea, _rule) = ea
  * positions that clears bits 11, 10, 9 and 2. */
 function core_fpscr_implemented() = 0xFFFFF1FB
 
+/* §5.4.7: "all program exceptions taken on behalf of a floating-point
+ * enabled exception clear SRR1[15]". */
+function core_fe_enable_sets_srr1_next() = false
+
 $endif
